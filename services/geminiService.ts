@@ -10,6 +10,7 @@ export const analyzeProductLink = async (url: string): Promise<{
   description: string;
   price: number;
   productType: string;
+  imageUrl?: string;
   marketplace: 'Amazon' | 'Mercado Livre' | 'Outro';
 }> => {
   // Always use the process.env.API_KEY directly in the constructor.
@@ -17,33 +18,62 @@ export const analyzeProductLink = async (url: string): Promise<{
   if (!apiKey) throw new Error("Chave de API do Gemini não encontrada. Configure GEMINI_API_KEY no seu arquivo .env.");
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = "gemini-2.5-flash";
-  const prompt = `URL: "${url}". Gere JSON: name (modelo completo), productType (categoria ex: Cadeira Ergonômica), marketplace, price, description.`;
+  const modelName = "models/gemini-1.5-flash"; // Adicionado prefixo 'models/' para compatibilidade total
+  const prompt = `Analise a URL de produto: "${url}". Extraia JSON: name, productType, price, description, imageUrl.`;
+
+  let result: any = {
+    name: "Produto Automattus",
+    description: "Indicação técnica",
+    price: 0,
+    productType: "Automação",
+    marketplace: url.includes('amazon') ? 'Amazon' : url.includes('mercadolivre') ? 'Mercado Livre' : 'Outro'
+  };
 
   try {
     const response = await ai.models.generateContent({
-      model,
+      model: modelName,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            name: { type: Type.STRING },
-            description: { type: Type.STRING },
-            price: { type: Type.NUMBER },
-            productType: { type: Type.STRING },
-            marketplace: { type: Type.STRING, enum: ['Amazon', 'Mercado Livre', 'Outro'] }
-          },
-          required: ['name', 'description', 'price', 'productType', 'marketplace']
-        }
-      }
+      config: { responseMimeType: "application/json" }
     });
-    // Correctly access text as a property, not a method.
-    return JSON.parse(response.text || "{}");
+    const iaData = JSON.parse(response.text || "{}");
+    result = { ...result, ...iaData };
   } catch (error) {
-    throw error;
+    console.warn("Gemini IA temporariamente indisponível, usando extração técnica redundante.");
   }
+
+  // Lógica de Refinamento TÉCNICO (Independente da IA)
+  // Amazon Fallback
+  if (url.includes('amazon.com.br') || url.includes('amazon.com')) {
+    const asinMatch = url.match(/\/dp\/([A-Z0-9]{10})/) || url.match(/\/gp\/product\/([A-Z0-9]{10})/);
+    if (asinMatch && asinMatch[1]) {
+      result.imageUrl = `https://images.amazon.com/images/P/${asinMatch[1]}.01.LZZZZZZZ.jpg`;
+      result.marketplace = 'Amazon';
+    }
+  }
+
+  // Mercado Livre Fallback (Busca na API pública para garantir a imagem real)
+  if (url.includes('mercadolivre.com')) {
+    result.marketplace = 'Mercado Livre';
+    const mlbMatch = url.match(/MLB-?(\d+)/i) || url.match(/MLB(\d+)/i);
+    if (mlbMatch && mlbMatch[1]) {
+      try {
+        const mlbId = `MLB${mlbMatch[1]}`;
+        const mlResponse = await fetch(`https://api.mercadolibre.com/items/${mlbId}`);
+        if (mlResponse.ok) {
+          const mlData = await mlResponse.json();
+          if (mlData.thumbnail || (mlData.pictures && mlData.pictures.length > 0)) {
+            result.imageUrl = mlData.pictures?.[0]?.secure_url || mlData.thumbnail;
+            if (!result.price || result.price === 0) result.price = mlData.price;
+            if (result.name === "Produto Automattus") result.name = mlData.title;
+          }
+        }
+      } catch (e) {
+        console.warn("ML API fallback skip.");
+      }
+    }
+  }
+
+  return result;
 };
 
 export const generateComparisonPost = async (products: Product[]) => {
@@ -51,7 +81,7 @@ export const generateComparisonPost = async (products: Product[]) => {
   if (!apiKey) throw new Error("Chave de API do Gemini não encontrada.");
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = "gemini-2.5-pro";
+  const model = "gemini-1.5-pro";
   const productInfo = JSON.stringify(products.map(p => ({ name: p.name, desc: p.description, price: p.price })));
 
   const prompt = `
@@ -95,7 +125,7 @@ export const generateBlogSeoData = async (title: string, content: string) => {
   if (!apiKey) throw new Error("Chave de API do Gemini não encontrada.");
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = "gemini-2.5-flash";
+  const model = "gemini-1.5-flash";
   const response = await ai.models.generateContent({
     model,
     contents: [{ role: "user", parts: [{ text: `Title: ${title}\nContent: ${content.substring(0, 300)}... Generate SEO Meta Description and 5 tags in JSON.` }] }],
@@ -118,7 +148,7 @@ export const getGrowthStrategy = async (products: Product[], existingPosts: Blog
   if (!apiKey) throw new Error("Chave de API do Gemini não encontrada.");
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = "gemini-2.5-flash";
+  const model = "gemini-1.5-flash";
   const response = await ai.models.generateContent({
     model,
     contents: [{ role: "user", parts: [{ text: "Analise produtos e posts e sugira 3 oportunidades de conteúdo para marketing de afiliados em JSON." }] }],
@@ -147,7 +177,7 @@ export const optimizePostMetadata = async (post: BlogPost) => {
   if (!apiKey) throw new Error("Chave de API do Gemini não encontrada.");
 
   const ai = new GoogleGenAI({ apiKey });
-  const model = "gemini-2.5-flash";
+  const model = "gemini-1.5-flash";
   const response = await ai.models.generateContent({
     model,
     contents: [{ role: "user", parts: [{ text: `Post: ${post.title}. Sugira novo título e CTA para converter mais em JSON.` }] }],

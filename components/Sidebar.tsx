@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Package, ShoppingBag, FileText, Settings, LogOut, CheckSquare, BrainCircuit, Instagram } from 'lucide-react';
+import { LayoutDashboard, Users, Package, ShoppingBag, FileText, Settings, LogOut, CheckSquare, BrainCircuit, Instagram, Layout } from 'lucide-react';
 import { useStore } from '../context/Store';
 
 interface SidebarProps {
@@ -15,9 +15,10 @@ const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, onLogout }) => {
 
     const navItems = [
         { path: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { path: '/admin/solutions', label: 'Soluções', icon: Layout },
         { path: '/admin/leads', label: 'Leads', icon: Users },
         { path: '/admin/tasks', label: 'Tarefas', icon: CheckSquare },
-        { path: '/admin/solutions', label: 'Soluções', icon: Package },
+        { path: '/admin/store', label: 'Loja', icon: ShoppingBag },
         { path: '/admin/products', label: 'Afiliados', icon: ShoppingBag },
         { path: '/admin/blog', label: 'Blog', icon: FileText },
         { path: '/admin/instagram', label: 'Instagram', icon: Instagram },

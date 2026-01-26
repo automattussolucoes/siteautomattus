@@ -23,7 +23,7 @@ const ProductManager: React.FC = () => {
         name: data.name,
         description: data.description,
         price: data.price,
-        imageUrl: `https://picsum.photos/400/400?random=${Math.floor(Math.random() * 1000)}`, // Placeholder
+        imageUrl: data.imageUrl || `https://picsum.photos/400/400?random=${Math.floor(Math.random() * 1000)}`,
         affiliateLink: urlInput,
         marketplace: data.marketplace,
         productType: data.productType
@@ -51,7 +51,11 @@ const ProductManager: React.FC = () => {
           <Wand2 className="text-blue-600" size={20} />
           Importação Automática IA
         </h3>
-        <p className="text-sm text-slate-500 mb-4">Cole um link da Amazon ou Mercado Livre. A Gemini IA extrairá o modelo completo e o tipo automaticamente.</p>
+        <p className="text-sm text-slate-500 mb-4">
+          Cole um link da Amazon ou Mercado Livre. A Gemini IA extrairá o modelo completo e o tipo automaticamente.
+          <br />
+          <span className="text-[10px] font-medium text-blue-500">Dica: Use URLs completas (evite amzn.to) para garantir a captura das fotos.</span>
+        </p>
 
         <div className="flex gap-4">
           <div className="flex-1 relative">
@@ -108,7 +112,7 @@ const ProductManager: React.FC = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-bold rounded-full border ${product.marketplace === 'Amazon' ? 'bg-orange-500 text-white border-orange-600' :
-                      product.marketplace === 'Mercado Livre' ? 'bg-yellow-400 text-white border-yellow-500' : 'bg-slate-100 text-slate-800 border-slate-200'
+                    product.marketplace === 'Mercado Livre' ? 'bg-yellow-400 text-white border-yellow-500' : 'bg-slate-100 text-slate-800 border-slate-200'
                     }`}>
                     {product.marketplace}
                   </span>

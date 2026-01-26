@@ -34,6 +34,34 @@ export interface Product {
   productType: string;
 }
 
+export interface StoreService {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+}
+
+export interface StoreProduct {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  category: string;
+  stock: number;
+  features: string[];
+  linkedServiceId?: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+}
+
+export interface CartItem extends StoreProduct {
+  quantity: number;
+}
+
 export type LeadStatus = 'Cliente Novo' | 'Contato' | 'Avaliação' | 'Negociação' | 'Finalizado' | 'Travado' | 'Perdido';
 
 export interface Lead {
@@ -114,4 +142,39 @@ export interface InstagramPost {
   imageUrl: string;
   instagramLink: string;
   sortOrder: number;
+}
+export interface Favorite {
+  id: string;
+  userId: string;
+  productId: string;
+}
+
+export interface Order {
+  id: string;
+  userId: string;
+  date: string;
+  status: 'Pendente' | 'Pago' | 'Enviado' | 'Entregue' | 'Cancelado';
+  total: number;
+  items: OrderItem[];
+  trackingCode?: string;
+  shippingAddress?: string;
+}
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  price: number;
+  imageUrl?: string;
+}
+
+export interface CustomerProfile {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  avatarUrl?: string;
 }

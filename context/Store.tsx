@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Solution, Product, Lead, BlogPost, SolutionType, SiteSettings, LeadStatus, Task, TaskCategory, InstagramPost } from '../types';
+import { Solution, Product, StoreProduct, StoreService, CartItem, Lead, BlogPost, SolutionType, SiteSettings, LeadStatus, Task, TaskCategory, InstagramPost, ProductCategory, Favorite, Order, CustomerProfile } from '../types';
 import { supabase } from '../services/supabase';
 import { Session } from '@supabase/supabase-js';
 
@@ -72,6 +72,27 @@ const INITIAL_CATEGORIES: Omit<TaskCategory, 'id'>[] = [
   { name: 'Urgente', color: 'bg-red-500' },
 ];
 
+const INITIAL_STORE_PRODUCTS: Omit<StoreProduct, 'id'>[] = [
+  {
+    name: 'Interruptor Inteligente Wi-Fi',
+    description: 'Controle sua iluminação de qualquer lugar pelo celular ou comando de voz.',
+    price: 189.90,
+    imageUrl: 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=400&q=80',
+    category: 'Iluminação',
+    stock: 50,
+    features: ['Compatível com Alexa/Google', 'Touch Screen', 'Sem fio', 'Fácil instalação']
+  },
+  {
+    name: 'Câmera de Segurança 4K WiFi',
+    description: 'Monitoramento em tempo real com visão noturna e detecção de movimento.',
+    price: 450.00,
+    imageUrl: 'https://images.unsplash.com/photo-1557597774-9d2739f85a76?auto=format&fit=crop&w=400&q=80',
+    category: 'Segurança',
+    stock: 20,
+    features: ['Resolução 4K', 'Áudio Bidirecional', 'Visão Noturna', 'Slot para SD']
+  }
+];
+
 const INITIAL_INSTA_POSTS: Omit<InstagramPost, 'id' | 'sortOrder'>[] = [
   { imageUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=400&q=80", instagramLink: "https://instagram.com/automatushome" },
   { imageUrl: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=400&q=80", instagramLink: "https://instagram.com/automatushome" },
@@ -112,9 +133,32 @@ interface StoreContextType {
   addInstagramPost: (post: Omit<InstagramPost, 'id' | 'sortOrder'>) => Promise<void>;
   deleteInstagramPost: (id: string) => Promise<void>;
   reorderInstagramPosts: (id1: string, order1: number, id2: string, order2: number) => Promise<void>;
+  storeProducts: StoreProduct[];
+  cart: CartItem[];
+  addToCart: (product: StoreProduct) => void;
+  removeFromCart: (productId: string) => void;
+  updateCartQuantity: (productId: string, quantity: number) => void;
+  clearCart: () => void;
+  addStoreProduct: (product: Omit<StoreProduct, 'id'>) => Promise<void>;
+  updateStoreProduct: (product: StoreProduct) => Promise<void>;
+  deleteStoreProduct: (id: string) => Promise<void>;
+  storeServices: StoreService[];
+  addStoreService: (service: Omit<StoreService, 'id'>) => Promise<void>;
+  updateStoreService: (service: StoreService) => Promise<void>;
+  deleteStoreService: (id: string) => Promise<void>;
+  productCategories: ProductCategory[];
+  addProductCategory: (name: string) => Promise<void>;
+  updateProductCategory: (category: ProductCategory) => Promise<void>;
+  deleteProductCategory: (id: string) => Promise<void>;
   isAuthenticated: boolean;
   logout: () => Promise<void>;
   session: Session | null;
+  favorites: string[];
+  toggleFavorite: (productId: string) => Promise<void>;
+  userOrders: Order[];
+  customerProfile: CustomerProfile | null;
+  updateCustomerProfile: (profile: Partial<CustomerProfile>) => Promise<void>;
+  createOrder: (orderData: Omit<Order, 'id' | 'date' | 'status'>) => Promise<string>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -127,8 +171,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [tasks, setTasks] = useState<Task[]>([]);
   const [taskCategories, setTaskCategories] = useState<TaskCategory[]>([]);
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
+  const [storeProducts, setStoreProducts] = useState<StoreProduct[]>([]);
+  const [storeServices, setStoreServices] = useState<StoreService[]>([]);
+  const [productCategories, setProductCategories] = useState<ProductCategory[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [userOrders, setUserOrders] = useState<Order[]>([]);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
 
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({
     logoUrl: DEFAULT_LOGO,
@@ -242,6 +293,107 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setInstagramPosts(refreshedInsta?.map(p => ({ ...p, imageUrl: p.image_url, instagramLink: p.instagram_link, sortOrder: p.sort_order })) || []);
       } else {
         setInstagramPosts(instaData?.map(p => ({ ...p, imageUrl: p.image_url, instagramLink: p.instagram_link, sortOrder: p.sort_order })) || []);
+      }
+
+      // Fetch Store Products
+      const { data: storeProdData, error: storeError } = await supabase.from('store_products').select('*');
+
+      const localStoreProds = localStorage.getItem('automattus_store_products');
+      const fallbackProds = localStoreProds ? JSON.parse(localStoreProds) : [];
+
+      if (storeError) {
+        console.error('Error fetching store products (Supabase), using local/seeds:', storeError);
+        setStoreProducts(fallbackProds.length > 0 ? fallbackProds : INITIAL_STORE_PRODUCTS.map((p, i) => ({ ...p, id: `seed-${i}` })));
+      } else if (storeProdData && storeProdData.length === 0) {
+        // ... (existing seeding logic)
+        const mappedSeeds = INITIAL_STORE_PRODUCTS.map(p => ({
+          name: p.name,
+          description: p.description,
+          price: p.price,
+          image_url: p.imageUrl,
+          category: p.category,
+          stock: p.stock,
+          features: p.features
+        }));
+        await supabase.from('store_products').insert(mappedSeeds);
+        const { data: refreshedStoreProds } = await supabase.from('store_products').select('*');
+        const finalProds = refreshedStoreProds?.map(p => ({ ...p, imageUrl: p.image_url })) || [];
+        setStoreProducts(finalProds);
+        localStorage.setItem('automattus_store_products', JSON.stringify(finalProds));
+      } else {
+        const finalProds = storeProdData?.map(p => ({
+          ...p,
+          imageUrl: p.image_url,
+          linkedServiceId: p.linked_service_id
+        })) || [];
+        setStoreProducts(finalProds);
+        localStorage.setItem('automattus_store_products', JSON.stringify(finalProds));
+      }
+
+      // Fetch Store Services
+      const { data: serviceData } = await supabase.from('store_services').select('*');
+      if (serviceData) {
+        setStoreServices(serviceData);
+      } else {
+        const initialServices = [{ name: 'Instalação Básica', description: 'Instalação padrão Automattus', price: 150 }];
+        setStoreServices(initialServices.map((s, i) => ({ ...s, id: `seed-srv-${i}` })));
+      }
+
+      // Fetch Product Categories
+      const { data: storeCatData } = await supabase.from('product_categories').select('*');
+      if (storeCatData) {
+        setProductCategories(storeCatData);
+      } else {
+        // Fallback or Initial categories
+        const initialStoreCats = ['Iluminação', 'Segurança', 'Automação'];
+        const { data: newCats } = await supabase.from('product_categories').insert(initialStoreCats.map(name => ({ name }))).select();
+        if (newCats) setProductCategories(newCats);
+      }
+
+      // Fetch User Specific Data if logged in
+      if (session?.user) {
+        // Favorites
+        const { data: favData } = await supabase.from('store_favorites').select('product_id').eq('user_id', session.user.id);
+        setFavorites(favData?.map(f => f.product_id) || []);
+
+        // Profile
+        const { data: profileData } = await supabase.from('customer_profiles').select('*').eq('user_id', session.user.id).single();
+        if (profileData) {
+          setCustomerProfile({
+            ...profileData,
+            userId: profileData.user_id,
+            avatarUrl: profileData.avatar_url
+          });
+        } else {
+          // Create basic profile if doesn't exist
+          const newProfile = {
+            user_id: session.user.id,
+            name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Cliente',
+            email: session.user.email || ''
+          };
+          const { data: createdProfile } = await supabase.from('customer_profiles').insert([newProfile]).select().single();
+          if (createdProfile) {
+            setCustomerProfile({
+              ...createdProfile,
+              userId: createdProfile.user_id,
+              avatarUrl: createdProfile.avatar_url
+            });
+          }
+        }
+
+        // Orders
+        const { data: orderData } = await supabase.from('store_orders').select('*, items:store_order_items(*)').eq('user_id', session.user.id).order('created_at', { ascending: false });
+        setUserOrders(orderData?.map(o => ({
+          ...o,
+          userId: o.user_id,
+          date: o.created_at,
+          items: o.items.map((i: any) => ({
+            ...i,
+            productId: i.product_id,
+            productName: i.product_name,
+            imageUrl: i.image_url
+          }))
+        })) || []);
       }
 
     } catch (error) {
@@ -455,6 +607,174 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     fetchData();
   };
 
+  const addStoreProduct = async (item: Omit<StoreProduct, 'id'>) => {
+    const { error } = await supabase.from('store_products').insert([{
+      name: item.name,
+      description: item.description,
+      price: item.price,
+      image_url: item.imageUrl,
+      category: item.category,
+      stock: item.stock,
+      features: item.features,
+      linked_service_id: item.linkedServiceId
+    }]);
+
+    const newProduct = { ...item, id: Math.random().toString(36).substr(2, 9) };
+    const updatedList = [...storeProducts, newProduct];
+    setStoreProducts(updatedList);
+    localStorage.setItem('automattus_store_products', JSON.stringify(updatedList));
+
+    if (error) {
+      console.error('Add store product error (Supabase):', error);
+    } else {
+      fetchData();
+    }
+  };
+
+  const updateStoreProduct = async (item: StoreProduct) => {
+    const { error } = await supabase.from('store_products').update({
+      name: item.name,
+      description: item.description,
+      price: item.price,
+      image_url: item.imageUrl,
+      category: item.category,
+      stock: item.stock,
+      features: item.features,
+      linked_service_id: item.linkedServiceId
+    }).eq('id', item.id);
+
+    const updatedList = storeProducts.map(p => p.id === item.id ? item : p);
+    setStoreProducts(updatedList);
+    localStorage.setItem('automattus_store_products', JSON.stringify(updatedList));
+
+    if (error) {
+      console.error('Update store product error (Supabase):', error);
+    } else {
+      fetchData();
+    }
+  };
+
+  const deleteStoreProduct = async (id: string) => {
+    const { error } = await supabase.from('store_products').delete().eq('id', id);
+
+    const updatedList = storeProducts.filter(p => p.id !== id);
+    setStoreProducts(updatedList);
+    localStorage.setItem('automattus_store_products', JSON.stringify(updatedList));
+
+    if (error) {
+      console.error('Delete store product error (Supabase):', error);
+    } else {
+      fetchData();
+    }
+  };
+
+  const addProductCategory = async (name: string) => {
+    const { error } = await supabase.from('product_categories').insert([{ name }]);
+    if (!error) fetchData();
+  };
+
+  const updateProductCategory = async (category: ProductCategory) => {
+    const { error } = await supabase.from('product_categories').update({ name: category.name }).eq('id', category.id);
+    if (!error) fetchData();
+  };
+
+  const deleteProductCategory = async (id: string) => {
+    const { error } = await supabase.from('product_categories').delete().eq('id', id);
+    if (!error) fetchData();
+  };
+
+  const addStoreService = async (item: Omit<StoreService, 'id'>) => {
+    const { error } = await supabase.from('store_services').insert([item]);
+    if (!error) fetchData();
+  };
+
+  const updateStoreService = async (item: StoreService) => {
+    const { error } = await supabase.from('store_services').update(item).eq('id', item.id);
+    if (!error) fetchData();
+  };
+
+  const deleteStoreService = async (id: string) => {
+    const { error } = await supabase.from('store_services').delete().eq('id', id);
+    if (!error) fetchData();
+  };
+
+  const addToCart = (product: StoreProduct) => {
+    setCart(prev => {
+      const existing = prev.find(item => item.id === product.id);
+      if (existing) {
+        return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+      }
+      return [...prev, { ...product, quantity: 1 }];
+    });
+  };
+
+  const removeFromCart = (productId: string) => {
+    setCart(prev => prev.filter(item => item.id !== productId));
+  };
+
+  const updateCartQuantity = (productId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart(productId);
+      return;
+    }
+    setCart(prev => prev.map(item => item.id === productId ? { ...item, quantity } : item));
+  };
+
+  const clearCart = () => setCart([]);
+
+  const toggleFavorite = async (productId: string) => {
+    if (!session?.user) return;
+    const isFav = favorites.includes(productId);
+    if (isFav) {
+      await supabase.from('store_favorites').delete().eq('user_id', session.user.id).eq('product_id', productId);
+      setFavorites(prev => prev.filter(id => id !== productId));
+    } else {
+      await supabase.from('store_favorites').insert([{ user_id: session.user.id, product_id: productId }]);
+      setFavorites(prev => [...prev, productId]);
+    }
+  };
+
+  const updateCustomerProfile = async (profileUpdate: Partial<CustomerProfile>) => {
+    if (!session?.user || !customerProfile) return;
+    const { error } = await supabase.from('customer_profiles').update({
+      name: profileUpdate.name,
+      phone: profileUpdate.phone,
+      address: profileUpdate.address,
+      avatar_url: profileUpdate.avatarUrl
+    }).eq('user_id', session.user.id);
+    if (!error) fetchData();
+  };
+
+  const createOrder = async (orderData: Omit<Order, 'id' | 'date' | 'status'>) => {
+    if (!session?.user) throw new Error("Usuário não autenticado");
+
+    // Create order
+    const { data: order, error: orderError } = await supabase.from('store_orders').insert([{
+      user_id: session.user.id,
+      total: orderData.total,
+      shipping_address: orderData.shippingAddress,
+      status: 'Pendente'
+    }]).select().single();
+
+    if (orderError) throw orderError;
+
+    // Create items
+    const itemsToInsert = orderData.items.map(item => ({
+      order_id: order.id,
+      product_id: item.productId,
+      product_name: item.productName,
+      quantity: item.quantity,
+      price: item.price,
+      image_url: item.imageUrl
+    }));
+
+    const { error: itemsError } = await supabase.from('store_order_items').insert(itemsToInsert);
+    if (itemsError) throw itemsError;
+
+    fetchData();
+    return order.id;
+  };
+
   const logout = async () => {
     await supabase.auth.signOut();
   };
@@ -470,7 +790,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       addTaskCategory, deleteTaskCategory,
       updateSiteSettings,
       addInstagramPost, deleteInstagramPost, reorderInstagramPosts,
-      isAuthenticated, logout, session
+      storeProducts, cart, addToCart, removeFromCart, updateCartQuantity, clearCart,
+      addStoreProduct, updateStoreProduct, deleteStoreProduct,
+      storeServices, addStoreService, updateStoreService, deleteStoreService,
+      productCategories, addProductCategory, updateProductCategory, deleteProductCategory,
+      isAuthenticated, logout, session,
+      favorites, toggleFavorite, userOrders, customerProfile, updateCustomerProfile, createOrder
     }}>
       {children}
     </StoreContext.Provider>

@@ -42,7 +42,7 @@ const Login: React.FC = () => {
           <div className="mx-auto h-12 w-12 bg-blue-600 rounded-lg flex items-center justify-center text-white">
             <Lock size={24} />
           </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-slate-900">Portal Admin</h2>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-slate-900">Admin</h2>
           <p className="mt-2 text-center text-sm text-slate-600">
             Acesse para gerenciar seu site
           </p>

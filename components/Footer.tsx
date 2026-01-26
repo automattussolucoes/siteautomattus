@@ -19,7 +19,7 @@ const Footer: React.FC = () => {
                         />
                     </div>
                     <p className="text-slate-400 text-sm leading-relaxed">
-                        Conectamos soluções de automação, sistemas, IA, energia, consultoria e parcerias para levar seu negócio ao próximo nível.
+                        Sistemas, Automação, Energia Livre e Indicações de Produtos para contribuir com a sua empresa.
                     </p>
                 </div>
 
@@ -27,10 +27,12 @@ const Footer: React.FC = () => {
                 <div>
                     <h3 className="text-sm font-semibold text-white tracking-wider uppercase mb-6">Soluções</h3>
                     <ul className="space-y-3">
-                        <li><Link to="/automation" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Automação</Link></li>
-                        <li><Link to="/systems" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Sistemas</Link></li>
-                        <li><Link to="/ai" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Agentes de IA</Link></li>
-                        <li><Link to="/energy" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Energia</Link></li>
+                        <li><Link to="/automacao" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Automação</Link></li>
+                        <li><Link to="/crm-chatbot" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">CRM Chatbot</Link></li>
+                        <li><Link to="/pdv" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">PDV</Link></li>
+                        <li><Link to="/energia" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Energia Solar</Link></li>
+                        <li><Link to="/indicacoes" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Indicações de Produtos</Link></li>
+                        <li><Link to="/loja" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Loja Oficial</Link></li>
                     </ul>
                 </div>
 
@@ -65,6 +67,7 @@ const Footer: React.FC = () => {
                     <ul className="space-y-3 mb-6">
                         <li><a href="#" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Política de Privacidade</a></li>
                         <li><a href="#" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Termos de Uso</a></li>
+                        <li><Link to="/admin" className="text-slate-400 hover:text-blue-400 text-sm transition-colors">Painel Admin</Link></li>
                     </ul>
                     <div className="pt-4 border-t border-slate-800">
                         <p className="flex items-center gap-2 text-xs font-medium text-slate-500 uppercase tracking-widest">

@@ -14,7 +14,7 @@ const LeadForm: React.FC = () => {
     const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
     const interestOptions = [
-        "Automação", "Sistemas", "IA", "Energia", "Consultoria", "Parcerias"
+        "Automação", "Sistemas", "Energia", "Consultoria", "Parcerias"
     ];
 
     const handleSubmit = (e: React.FormEvent) => {

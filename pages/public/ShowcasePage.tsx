@@ -15,7 +15,12 @@ const ShowcasePage: React.FC<ShowcasePageProps> = ({ type, title, subtitle, hero
   const { solutions } = useStore();
 
   // Filtra as soluções baseadas no tipo passado via props
-  const items = solutions.filter(s => s.type === type);
+  const items = solutions.filter(s => {
+    if (type === SolutionType.SYSTEM) {
+      return s.type === SolutionType.SYSTEM || s.type === SolutionType.AI;
+    }
+    return s.type === type;
+  });
 
   return (
     <div className="bg-slate-50 min-h-screen">
@@ -50,6 +55,29 @@ const ShowcasePage: React.FC<ShowcasePageProps> = ({ type, title, subtitle, hero
           {items.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-200">
               <p className="text-slate-500">Novas soluções nesta categoria serão adicionadas em breve.</p>
+            </div>
+          ) : type === SolutionType.PARTNER ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {items.map((item) => (
+                <div key={item.id} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-xl transition-all group flex flex-col items-center text-center">
+                  <div className="w-full aspect-square rounded-xl overflow-hidden mb-6 bg-slate-50 flex items-center justify-center p-4">
+                    <img src={item.imageUrl} alt={item.name} className="max-w-full max-h-full object-contain grayscale group-hover:grayscale-0 transition-all duration-500" />
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">{item.name}</h3>
+                  <p className="text-slate-500 text-sm line-clamp-3 mb-4">{item.description}</p>
+                  <div className="mt-auto">
+                    {item.link ? (
+                      <Link to={item.link} className="text-blue-600 font-bold text-sm hover:underline inline-flex items-center gap-1">
+                        Ver Perfil <ExternalLink size={14} />
+                      </Link>
+                    ) : (
+                      <a href="#contact" className="text-slate-400 font-bold text-sm hover:text-blue-600 transition-colors">
+                        Saber mais
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : (
             <div className="grid gap-12">
