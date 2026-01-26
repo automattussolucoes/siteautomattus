@@ -13,13 +13,8 @@ export const analyzeProductLink = async (url: string): Promise<{
   imageUrl?: string;
   marketplace: 'Amazon' | 'Mercado Livre' | 'Outro';
 }> => {
-  // Always use the process.env.API_KEY directly in the constructor.
   const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("Chave de API do Gemini não encontrada. Configure GEMINI_API_KEY no seu arquivo .env.");
-
-  const ai = new GoogleGenAI({ apiKey });
-  const modelName = "models/gemini-1.5-flash"; // Adicionado prefixo 'models/' para compatibilidade total
-  const prompt = `Analise a URL de produto: "${url}". Extraia JSON: name, productType, price, description, imageUrl.`;
+  if (!apiKey) throw new Error("Chave de API não encontrada.");
 
   let result: any = {
     name: "Produto Automattus",
@@ -30,45 +25,56 @@ export const analyzeProductLink = async (url: string): Promise<{
   };
 
   try {
+    // 1. Usar a API do Google PageSpeed Insights como um proxy de metadados robusto (Bypass CORS/Bot Protection)
+    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&key=${apiKey}&category=performance`;
+    const psiResponse = await fetch(psiUrl);
+    const psiData = await psiResponse.json();
+
+    // Extração estruturada dos metadados capturados pelo Google
+    const metadata = {
+      title: psiData?.lighthouseResult?.audits?.['meta-description']?.explanation?.match(/title: (.*)/)?.[1] || psiData?.id,
+      description: psiData?.lighthouseResult?.audits?.['meta-description']?.explanation,
+      screenshot: psiData?.lighthouseResult?.audits?.['final-screenshot']?.details?.data // Opcional, para fallback de imagem
+    };
+
+    // 2. Usar o Gemini para transformar os dados brutos do Google em um JSON limpo
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = `
+      Com base nestes dados de metadados extraídos pelo Google: "${JSON.stringify(metadata)}"
+      E nesta URL: "${url}"
+      Extraia as informações do produto em JSON: name, productType, price, description, imageUrl.
+      Dicas: 
+      - Se for Amazon, o nome geralmente está no início do título.
+      - Se não encontrar imageUrl nos metadados, tente inferir da URL.
+      - O price deve ser um número.
+    `;
+
     const response = await ai.models.generateContent({
-      model: modelName,
+      model: "models/gemini-1.5-flash",
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: { responseMimeType: "application/json" }
     });
+
     const iaData = JSON.parse(response.text || "{}");
     result = { ...result, ...iaData };
+
   } catch (error) {
-    console.warn("Gemini IA temporariamente indisponível, usando extração técnica redundante.");
+    console.warn("Falha na extração Google + Gemini, usando fallbacks locais.", error);
   }
 
-  // Lógica de Refinamento TÉCNICO (Independente da IA)
-  // Amazon Fallback
-  if (url.includes('amazon.com.br') || url.includes('amazon.com')) {
-    const asinMatch = url.match(/\/dp\/([A-Z0-9]{10})/) || url.match(/\/gp\/product\/([A-Z0-9]{10})/);
-    if (asinMatch && asinMatch[1]) {
-      result.imageUrl = `https://images.amazon.com/images/P/${asinMatch[1]}.01.LZZZZZZZ.jpg`;
-      result.marketplace = 'Amazon';
-    }
-  }
-
-  // Mercado Livre Fallback (Busca na API pública para garantir a imagem real)
-  if (url.includes('mercadolivre.com')) {
-    result.marketplace = 'Mercado Livre';
-    const mlbMatch = url.match(/MLB-?(\d+)/i) || url.match(/MLB(\d+)/i);
-    if (mlbMatch && mlbMatch[1]) {
-      try {
-        const mlbId = `MLB${mlbMatch[1]}`;
-        const mlResponse = await fetch(`https://api.mercadolibre.com/items/${mlbId}`);
-        if (mlResponse.ok) {
+  // Refinamento de Fallback para imagens (Amazon/ML)
+  if (!result.imageUrl || result.imageUrl.includes('picsum')) {
+    if (url.includes('amazon')) {
+      const asinMatch = url.match(/\/dp\/([A-Z0-9]{10})/) || url.match(/\/gp\/product\/([A-Z0-9]{10})/);
+      if (asinMatch) result.imageUrl = `https://images.amazon.com/images/P/${asinMatch[1]}.01.LZZZZZZZ.jpg`;
+    } else if (url.includes('mercadolivre')) {
+      const mlbMatch = url.match(/MLB-?(\d+)/i);
+      if (mlbMatch) {
+        try {
+          const mlResponse = await fetch(`https://api.mercadolibre.com/items/MLB${mlbMatch[1]}`);
           const mlData = await mlResponse.json();
-          if (mlData.thumbnail || (mlData.pictures && mlData.pictures.length > 0)) {
-            result.imageUrl = mlData.pictures?.[0]?.secure_url || mlData.thumbnail;
-            if (!result.price || result.price === 0) result.price = mlData.price;
-            if (result.name === "Produto Automattus") result.name = mlData.title;
-          }
-        }
-      } catch (e) {
-        console.warn("ML API fallback skip.");
+          result.imageUrl = mlData.pictures?.[0]?.secure_url || mlData.thumbnail;
+        } catch (e) { }
       }
     }
   }
