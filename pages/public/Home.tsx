@@ -128,7 +128,7 @@ const Home: React.FC = () => {
                   <MessageSquare size={28} />
                 </div>
                 <span className="text-[10px] font-black text-blue-500 uppercase tracking-[0.3em] block mb-4">Inteligência Artificial</span>
-                <h2 className="text-4xl font-black text-white leading-tight tracking-tighter mb-6">CRM AI <br /><span className="text-blue-400">Chatbot</span></h2>
+                <h2 className="text-4xl font-black text-white leading-tight tracking-tighter mb-6">CRM IA <br /><span className="text-blue-400">Chatbot</span></h2>
                 <p className="text-slate-400 text-lg font-medium leading-relaxed mb-10 max-w-md">
                   Venda e atenda no piloto automático 24/7 com inteligência artificial humanizada.
                 </p>

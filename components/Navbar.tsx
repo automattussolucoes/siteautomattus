@@ -13,7 +13,7 @@ const Navbar: React.FC = () => {
 
   const navLinks = [
     { name: 'Automação', sub: 'Empresas e Casas', path: '/automacao' },
-    { name: 'CRM AI', sub: 'Chatbot', path: '/crm-chatbot' },
+    { name: 'CRM IA', sub: 'Chatbot', path: '/crm-chatbot' },
     { name: 'PDV', sub: 'Varejo e Food', path: '/pdv' },
     { name: 'Energia', sub: 'Solar', path: '/energia' },
     { name: 'Blog', sub: 'Tendências', path: '/blog' },
