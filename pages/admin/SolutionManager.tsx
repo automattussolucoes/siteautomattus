@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useStore } from '../../context/Store';
 import { Solution, SolutionType } from '../../types';
-import { Plus, Trash2, Edit2, Check, X, Image as ImageIcon, Layout, List } from 'lucide-react';
+import { Plus, Trash2, Edit2, Check, X, Image as ImageIcon, Layout, List, Upload, Loader2 as LoaderIcon } from 'lucide-react';
+import { supabase } from '../../services/supabase';
 
 const SolutionManager: React.FC = () => {
     const {
@@ -10,6 +11,7 @@ const SolutionManager: React.FC = () => {
 
     const [isEditing, setIsEditing] = useState(false);
     const [currentSolution, setCurrentSolution] = useState<Partial<Solution>>({});
+    const [uploading, setUploading] = useState(false);
 
     // Filter only Automation solutions for this specific request if needed, 
     // but the user said "apenas para o menu Home", implying they might want to manage others too or just focus on this.
@@ -17,6 +19,35 @@ const SolutionManager: React.FC = () => {
     const [filterType, setFilterType] = useState<SolutionType | 'All'>('All');
 
     const filteredSolutions = filterType === 'All' ? solutions : solutions.filter(s => s.type === filterType);
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploading(true);
+        try {
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${Math.random()}.${fileExt}`;
+            const filePath = `solutions/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('store-images')
+                .upload(filePath, file);
+
+            if (uploadError) throw uploadError;
+
+            const { data: { publicUrl } } = supabase.storage
+                .from('store-images')
+                .getPublicUrl(filePath);
+
+            setCurrentSolution({ ...currentSolution, imageUrl: publicUrl });
+        } catch (error) {
+            console.error('Erro no upload:', error);
+            alert('Falha ao subir imagem. Verifique se o bucket "store-images" existe e é público no Supabase.');
+        } finally {
+            setUploading(false);
+        }
+    };
 
     const handleSave = async () => {
         if (currentSolution.id) {
@@ -99,19 +130,39 @@ const SolutionManager: React.FC = () => {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">URL da Imagem</label>
-                                <div className="flex gap-4">
-                                    <input
-                                        type="text"
-                                        className="flex-1 p-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold"
-                                        value={currentSolution.imageUrl}
-                                        onChange={e => setCurrentSolution({ ...currentSolution, imageUrl: e.target.value })}
-                                    />
-                                    {currentSolution.imageUrl && (
-                                        <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0">
-                                            <img src={currentSolution.imageUrl} className="w-full h-full object-cover" />
+                                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Imagem da Solução</label>
+                                <div className="space-y-4">
+                                    <div className="flex gap-4">
+                                        <div className="flex-1">
+                                            <input
+                                                type="text"
+                                                placeholder="URL da Imagem ou use o Upload"
+                                                className="w-full p-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold"
+                                                value={currentSolution.imageUrl}
+                                                onChange={e => setCurrentSolution({ ...currentSolution, imageUrl: e.target.value })}
+                                            />
                                         </div>
-                                    )}
+                                        {currentSolution.imageUrl && (
+                                            <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-100">
+                                                <img src={currentSolution.imageUrl} className="w-full h-full object-cover" alt="Preview" />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <label className="flex items-center justify-center gap-3 w-full p-4 bg-blue-50 border-2 border-dashed border-blue-200 rounded-2xl cursor-pointer hover:bg-blue-100 transition-all text-blue-600 font-bold text-xs uppercase tracking-widest">
+                                        {uploading ? (
+                                            <>
+                                                <LoaderIcon size={18} className="animate-spin" />
+                                                Subindo...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Upload size={18} />
+                                                Selecionar Arquivo
+                                            </>
+                                        )}
+                                        <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} disabled={uploading} />
+                                    </label>
                                 </div>
                             </div>
                         </div>

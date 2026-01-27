@@ -41,10 +41,10 @@ const Navbar: React.FC = () => {
                 to={link.path}
                 className={`flex flex-col group py-2 px-1 transition-all ${location.pathname === link.path ? 'opacity-100' : 'opacity-85 hover:opacity-100'}`}
               >
-                <span className={`text-[14px] font-black tracking-tight leading-none ${location.pathname === link.path ? 'text-blue-400' : 'text-white'}`}>
+                <span className={`text-[15px] font-black tracking-tight leading-none ${location.pathname === link.path ? 'text-blue-400' : 'text-white'}`}>
                   {link.name}
                 </span>
-                <span className="text-[11px] font-bold text-slate-300 mt-1.5 tracking-tighter group-hover:text-white transition-colors">
+                <span className="text-[12px] font-bold text-slate-300 mt-0.5 tracking-tighter group-hover:text-white transition-colors">
                   {link.sub}
                 </span>
               </Link>

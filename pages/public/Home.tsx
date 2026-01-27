@@ -121,18 +121,18 @@ const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             {/* CRM Challenge Space */}
-            <div className="relative group bg-slate-900 rounded-[3.5rem] p-12 overflow-hidden border border-white/5 transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/10">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-[80px] -mr-32 -mt-32"></div>
+            <div className="relative group bg-slate-900 rounded-[3.5rem] p-12 overflow-hidden border border-white/5 transition-all duration-500 hover:shadow-2xl hover:shadow-blue-500/10">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full blur-[80px] -mr-32 -mt-32"></div>
               <div className="relative z-10">
-                <div className="w-14 h-14 bg-amber-500/20 rounded-2xl flex items-center justify-center text-amber-400 mb-8 border border-amber-500/20">
+                <div className="w-14 h-14 bg-blue-600/20 rounded-2xl flex items-center justify-center text-blue-400 mb-8 border border-blue-600/20">
                   <MessageSquare size={28} />
                 </div>
-                <span className="text-[10px] font-black text-amber-500 uppercase tracking-[0.3em] block mb-4">Inteligência Artificial</span>
-                <h2 className="text-4xl font-black text-white leading-tight tracking-tighter mb-6">CRM AI <br /><span className="text-amber-400">Chatbot</span></h2>
+                <span className="text-[10px] font-black text-blue-500 uppercase tracking-[0.3em] block mb-4">Inteligência Artificial</span>
+                <h2 className="text-4xl font-black text-white leading-tight tracking-tighter mb-6">CRM AI <br /><span className="text-blue-400">Chatbot</span></h2>
                 <p className="text-slate-400 text-lg font-medium leading-relaxed mb-10 max-w-md">
                   Venda e atenda no piloto automático 24/7 com inteligência artificial humanizada.
                 </p>
-                <Link to="/crm-chatbot" className="inline-flex items-center gap-3 bg-amber-500 text-slate-900 px-8 py-4 rounded-2xl font-black text-xs tracking-widest hover:bg-amber-400 transition-all">
+                <Link to="/crm-chatbot" className="inline-flex items-center gap-3 bg-blue-600 text-white px-8 py-4 rounded-2xl font-black text-xs tracking-widest hover:bg-blue-500 transition-all shadow-xl shadow-blue-900/20">
                   Conhecer CRM <ArrowRight size={16} />
                 </Link>
               </div>
