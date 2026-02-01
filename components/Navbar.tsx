@@ -16,6 +16,7 @@ const Navbar: React.FC = () => {
     { name: 'CRM IA', sub: 'Chatbot', path: '/crm-chatbot' },
     { name: 'PDV', sub: 'Varejo e Food', path: '/pdv' },
     { name: 'Energia', sub: 'Solar', path: '/energia' },
+    { name: 'Links', sub: 'Indicações', path: '/links' },
     { name: 'Blog', sub: 'Tendências', path: '/blog' },
   ];
 

@@ -21,6 +21,7 @@ import InfiniteShop from './pages/public/InfiniteShop';
 import ProProductDetail from './pages/public/ProProductDetail';
 import CartPage from './pages/public/CartPage';
 import CustomerAccount from './pages/public/CustomerAccount';
+import LinksPage from './pages/public/LinksPage';
 
 // Admin Pages
 import Login from './pages/admin/Login';
@@ -34,6 +35,7 @@ import InstagramManager from './pages/admin/InstagramManager';
 import StoreManager from './pages/admin/StoreManager';
 import BlogManager from './pages/admin/BlogManager';
 import SolutionManager from './pages/admin/SolutionManager';
+import LinksManager from './pages/admin/LinksManager';
 
 // Protected Route Component
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -75,9 +77,10 @@ function App() {
             } />
             <Route path="partners" element={<Navigate to="/parceiros" replace />} />
 
-            <Route path="indicacoes" element={<Products />} />
-            <Route path="indications" element={<Navigate to="/indicacoes" replace />} />
-            <Route path="products" element={<Navigate to="/indicacoes" replace />} />
+            <Route path="partners" element={<Navigate to="/parceiros" replace />} />
+
+            <Route path="links" element={<LinksPage />} />
+            <Route path="indicacoes" element={<Navigate to="/links" replace />} />
             <Route path="blog" element={<Blog />} />
 
             {/* Store & Cart */}
@@ -105,6 +108,7 @@ function App() {
             <Route path="leads" element={<LeadManager />} />
             <Route path="tasks" element={<TaskManager />} />
             <Route path="products" element={<ProductManager />} />
+            <Route path="links" element={<LinksManager />} />
             <Route path="solutions" element={<SolutionManager />} />
             <Route path="store" element={<StoreManager />} />
             <Route path="blog" element={<BlogManager />} />

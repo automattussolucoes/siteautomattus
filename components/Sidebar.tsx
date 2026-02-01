@@ -19,7 +19,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, setOpen, onLogout }) => {
         { path: '/admin/leads', label: 'Leads', icon: Users },
         { path: '/admin/tasks', label: 'Tarefas', icon: CheckSquare },
         { path: '/admin/store', label: 'Loja', icon: ShoppingBag },
-        { path: '/admin/products', label: 'Afiliados', icon: ShoppingBag },
+        { path: '/admin/links', label: 'Links', icon: ShoppingBag },
         { path: '/admin/blog', label: 'Blog', icon: FileText },
         { path: '/admin/instagram', label: 'Instagram', icon: Instagram },
         { path: '/admin/growth', label: 'Posts', icon: BrainCircuit },

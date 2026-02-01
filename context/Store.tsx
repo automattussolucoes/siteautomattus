@@ -119,6 +119,7 @@ interface StoreContextType {
   deleteSolution: (id: string) => Promise<void>;
   updateSolutionOrder: (id1: string, order1: number, id2: string, order2: number) => Promise<void>;
   addProduct: (product: Omit<Product, 'id'>) => Promise<void>;
+  updateProduct: (product: Product) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
   addPost: (post: Omit<BlogPost, 'id'>) => Promise<void>;
   updatePost: (post: BlogPost) => Promise<void>;
@@ -298,8 +299,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Fetch Store Products
       const { data: storeProdData, error: storeError } = await supabase.from('store_products').select('*');
 
-      const localStoreProds = localStorage.getItem('automattus_store_products');
-      const fallbackProds = localStoreProds ? JSON.parse(localStoreProds) : [];
+      let fallbackProds = [];
+      try {
+        const localStoreProds = localStorage.getItem('automattus_store_products');
+        fallbackProds = localStoreProds ? JSON.parse(localStoreProds) : [];
+      } catch (e) {
+        console.error('Error parsing local store products:', e);
+      }
 
       if (storeError) {
         console.error('Error fetching store products (Supabase), using local/seeds:', storeError);
@@ -382,18 +388,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
 
         // Orders
-        const { data: orderData } = await supabase.from('store_orders').select('*, items:store_order_items(*)').eq('user_id', session.user.id).order('created_at', { ascending: false });
-        setUserOrders(orderData?.map(o => ({
-          ...o,
-          userId: o.user_id,
-          date: o.created_at,
-          items: o.items.map((i: any) => ({
-            ...i,
-            productId: i.product_id,
-            productName: i.product_name,
-            imageUrl: i.image_url
-          }))
-        })) || []);
+        const { data: orderData, error: orderError } = await supabase.from('store_orders').select('*, items:store_order_items(*)').eq('user_id', session.user.id).order('created_at', { ascending: false });
+
+        if (orderError) {
+          console.error("Error fetching orders:", orderError);
+        } else {
+          setUserOrders(orderData?.map(o => ({
+            ...o,
+            userId: o.user_id,
+            date: o.created_at,
+            items: (o.items || []).map((i: any) => ({
+              ...i,
+              productId: i.product_id,
+              productName: i.product_name,
+              imageUrl: i.image_url
+            }))
+          })) || []);
+        }
       }
 
     } catch (error) {
@@ -408,13 +419,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setSession(session);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const authListener = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
     fetchData();
 
-    return () => subscription.unsubscribe();
+    return () => {
+      if (authListener && authListener.data && authListener.data.subscription) {
+        authListener.data.subscription.unsubscribe();
+      }
+    };
   }, []);
 
   const addLead = async (leadData: Omit<Lead, 'id' | 'date' | 'status'>) => {
@@ -496,6 +511,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       marketplace: item.marketplace,
       product_type: item.productType
     }]);
+    fetchData();
+  };
+
+  const updateProduct = async (item: Product) => {
+    await supabase.from('products').update({
+      name: item.name,
+      description: item.description,
+      price: item.price,
+      image_url: item.imageUrl,
+      affiliate_link: item.affiliateLink,
+      marketplace: item.marketplace,
+      product_type: item.productType
+    }).eq('id', item.id);
     fetchData();
   };
 
@@ -784,7 +812,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       solutions, products, leads, posts, siteSettings, tasks, taskCategories, instagramPosts, loading,
       addLead, updateLeadStatus, deleteLead,
       addSolution, updateSolution, deleteSolution, updateSolutionOrder,
-      addProduct, deleteProduct,
+      addProduct, updateProduct, deleteProduct,
       addPost, updatePost, deletePost,
       addTask, updateTask, toggleTask, deleteTask,
       addTaskCategory, deleteTaskCategory,
